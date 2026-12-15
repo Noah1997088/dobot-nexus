@@ -17,6 +17,9 @@ runs/
 /analysis_review/
 local_script/
 
+# Private local development notes and logs; never commit or push.
+docs/noah_docs/
+
 # Local connections, credentials, model weights, and training artifacts.
 .remote-dev.json
 .remote-dev/
