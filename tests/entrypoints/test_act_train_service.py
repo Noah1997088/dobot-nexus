@@ -52,6 +52,7 @@ class ActTrainServiceTest(unittest.TestCase):
             resolved = next(e["resolved_commands"] for e in events if "resolved_commands" in e)
             self.assertEqual(resolved[0]["argv"][1:3], ["scripts/train.py", "--train_config"])
             self.assertEqual(resolved[0]["cwd"], str(repo / "dodotnexus"))
+            self.assertNotIn("CUDA_VISIBLE_DEVICES", resolved[0]["env"])
 
     def test_dataset_path_must_be_absolute_and_exist(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -62,6 +63,10 @@ class ActTrainServiceTest(unittest.TestCase):
             for value in ("relative/dataset", "", "/nonexistent-dataset-for-act-test"):
                 with self.subTest(value=value), self.assertRaises(InputError):
                     resolve(json.dumps({"dataset_path": value}))
+
+            with self.assertRaises(InputError) as error:
+                resolve(json.dumps({"dataset_path": str(dataset), "gpu_ids": [0]}))
+            self.assertEqual(error.exception.code, "PARAM_NOT_OVERRIDABLE")
 
 
 if __name__ == "__main__":

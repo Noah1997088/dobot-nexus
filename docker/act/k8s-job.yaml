@@ -15,7 +15,7 @@ spec:
             - --preset
             - act-bc
             - --params-json
-            - '{"dataset_path":"/datasets/red-box-fixed-rate-v3","max_steps":50000,"batch_size":8,"num_workers":4,"gpu_ids":[0]}'
+            - '{"dataset_path":"/datasets/red-box-fixed-rate-v3","max_steps":50000,"batch_size":8,"num_workers":4}'
           env:
             - name: NEXUS_JOB_ID
               value: replace-with-business-job-id

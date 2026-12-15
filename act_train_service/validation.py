@@ -26,7 +26,7 @@ def resolve(raw: str) -> dict:
         raise InputError("INVALID_PARAMS_JSON", str(exc)) from exc
     if not isinstance(params, dict):
         raise InputError("INVALID_PARAMS_JSON", "Expected a JSON object")
-    allowed = {"dataset_path", "batch_size", "num_workers", "max_steps", "save_every", "grad_accum_steps", "lr", "gpu_ids", "resume_from", "dry_run"}
+    allowed = {"dataset_path", "batch_size", "num_workers", "max_steps", "save_every", "grad_accum_steps", "lr", "resume_from", "dry_run"}
     unknown = params.keys() - allowed
     if unknown:
         raise InputError("PARAM_NOT_OVERRIDABLE", ", ".join(sorted(unknown)))
@@ -44,11 +44,6 @@ def resolve(raw: str) -> dict:
         raise InputError("INVALID_PARAMETER", "lr must be > 0")
     if type(params.get("dry_run", False)) is not bool:
         raise InputError("INVALID_PARAMETER", "dry_run must be boolean")
-    gpu_ids = params.setdefault("gpu_ids", [0])
-    if not isinstance(gpu_ids, list) or not gpu_ids or len(gpu_ids) != len(set(gpu_ids)) or any(type(item) is not int or item < 0 for item in gpu_ids):
-        raise InputError("INVALID_GPU_IDS", "Expected unique nonnegative GPU indices")
-    if len(gpu_ids) != 1:
-        raise InputError("INVALID_GPU_IDS", "ACT image v1 supports exactly one GPU")
     resume = params.get("resume_from")
     if resume is not None:
         path = Path(resume)

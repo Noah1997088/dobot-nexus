@@ -133,7 +133,7 @@ ssh dobot@10.40.1.152 '
 
 ## 使用镜像
 
-以下命令均在 `10.40.1.152` 执行。数据已在 `/data/noah/lerobot_root`，以只读卷挂载到容器 `/datasets`；输出写到 `/data/noah/act-outputs`。镜像中的 `gpu_ids:[0]` 表示容器可见 GPU 的第 0 张卡。
+以下命令均在 `10.40.1.152` 执行。数据已在 `/data/noah/lerobot_root`，以只读卷挂载到容器 `/datasets`；输出写到 `/data/noah/act-outputs`。Docker 的 `--gpus` 选择宿主机 GPU；K8s 使用 `nvidia.com/gpu` 分配。容器使用分配到的 GPU，任务参数无需指定 GPU 编号。
 
 运行时包以只读方式挂载到 `/runtime`，解压缓存挂载到 `/runtime-cache`；首次启动会校验、解压和修正 Conda 环境，之后相同校验和的包复用缓存。缓存路径在所有任务中必须保持为容器内的 `/runtime-cache`，因为 `conda-unpack` 会固定解压路径。容器用户须能读运行时包并写缓存和输出目录。
 
@@ -165,7 +165,7 @@ docker run --rm --gpus '"device=0"' \
   -v /data/noah/act-runtime:/runtime:ro \
   -v /data/noah/act-runtime-cache:/runtime-cache \
   dobot-nexus-act:0.1.0 run-preset --preset act-bc \
-  --params-json '{"dataset_path":"/datasets/red-box-fixed-rate-v3","max_steps":2,"batch_size":2,"num_workers":0,"save_every":2,"gpu_ids":[0]}'
+  --params-json '{"dataset_path":"/datasets/red-box-fixed-rate-v3","max_steps":2,"batch_size":2,"num_workers":0,"save_every":2}'
 ```
 
 成功后检查 JSONL 中的 `job_done.status=success`，并确认产物：
@@ -174,7 +174,7 @@ docker run --rm --gpus '"device=0"' \
 find /data/noah/act-outputs -path '*/artifacts/run/checkpoints/*/model.pt' -type f -ls
 ```
 
-允许的 JSON 字段为 `dataset_path`、`batch_size`、`num_workers`、`max_steps`、`save_every`、`grad_accum_steps`、`lr`、`gpu_ids`、`resume_from` 与 `dry_run`。`dataset_path` 是容器内可访问的数据集绝对路径，目录中须含 `meta/info.json`；宿主机路径须通过卷挂载到容器对应路径。首版强制单张逻辑 GPU。
+允许的 JSON 字段为 `dataset_path`、`batch_size`、`num_workers`、`max_steps`、`save_every`、`grad_accum_steps`、`lr`、`resume_from` 与 `dry_run`。`dataset_path` 是容器内可访问的数据集绝对路径，目录中须含 `meta/info.json`；宿主机路径须通过卷挂载到容器对应路径。首版训练使用单张 GPU；请只分配一张。
 
 任务目录为 `<NEXUS_OUTPUT_ROOT>/job-<url-encoded-job-id>/`。其中 `config/act_bc.yaml` 是完整的实际训练配置，`train.log` 是训练输出，checkpoint 位于 `artifacts/run/checkpoints/step_*/model.pt`。该训练入口不生成 Schema v2 Artifact。
 

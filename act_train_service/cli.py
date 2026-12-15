@@ -136,7 +136,7 @@ def main(argv=None) -> int:
         config_path = work / "config" / "act_bc.yaml"
         _write_config(template, config_path, params, work)
         command = [sys.executable, "scripts/train.py", "--train_config", str(config_path)]
-        resolved = {"argv": command, "cwd": str(train_root), "env": {"CUDA_VISIBLE_DEVICES": ",".join(map(str, params["gpu_ids"]))}}
+        resolved = {"argv": command, "cwd": str(train_root), "env": {}}
         (work / "config" / "command.json").write_text(json.dumps(resolved, indent=2), encoding="utf-8")
     except (InputError, OSError, ValueError, TypeError, yaml.YAMLError) as exc:
         emit("error", error_code=getattr(exc, "code", "BUILD_PLAN_FAILED"), message=str(exc))
