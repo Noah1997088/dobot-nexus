@@ -1,0 +1,4 @@
+# Required by the ACT training implementation or the JSONL service adapter.
+# Install these into the verified dobot-nexus environment before conda-pack.
+scipy
+boto3

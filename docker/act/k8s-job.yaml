@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: act-bc-example
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: trainer
+          image: dobot-nexus-act:0.1.0
+          args:
+            - run-preset
+            - --preset
+            - act-bc
+            - --params-json
+            - '{"dataset_name":"red-box-fixed-rate-v3","max_steps":50000,"batch_size":8,"num_workers":4,"gpu_ids":[0]}'
+          env:
+            - name: NEXUS_JOB_ID
+              value: replace-with-business-job-id
+            - name: NEXUS_DATASET_ROOT
+              value: /datasets
+            - name: NEXUS_OUTPUT_ROOT
+              value: /outputs
+            - name: NEXUS_OSS_DISABLE_UPLOAD
+              value: "1"
+          resources:
+            limits:
+              nvidia.com/gpu: "1"
