@@ -1,113 +1,93 @@
-# ACT BC recipe for the dual-arm red-box LeRobot v3 dataset.
-#
-# It deliberately lives in the new dobot-nexus repository. Until ACT is
-# migrated into this repository, execute it with the current ACT entrypoint:
-# /root/noah/dodotnexus/scripts/train.py.
-entrypoints:
-  train: policies.act.train:train
-  infer: policies.act.infer:infer
+schema_version: 1
+task: train
+algorithm: bc
 
 exp:
-  name: act_red_box_fixed_rate_v3
+  name: act_bc
   output_dir: runs
-  seed: 123
+  seed: 42
   auto_suffix: false
 
-runtime:
-  launcher: accelerate
-  strategy: single
+model:
+  name: act
+  target: dobot_nexus.models.act.modeling_act:ActModel
+  checkpoint: null
   precision: fp32
-
-data:
-  format: lerobot_v3
-  dataset_root: /root/noah/lerobot_root/red-box-fixed-rate-v3
-  batch_size: 8
-  num_workers: 4
-  persistent_workers: true
-  prefetch_factor: 2
-  pin_memory: true
-  shuffle: true
-  pad_mode: edge
-  drop_last: true
-  preload_images: false
-  delta_timestamps:
-    observation.images.top_camera: [0.0]
-    observation.images.right_camera: [0.0]
-    observation.images.left_camera: [0.0]
-    observation.state: [0.0]
-    action: auto
-
-act:
+  state_dim: 14
+  action_dim: 14
   action_horizon: 100
-  n_action_steps: 100
-  robot_state_dim: 14
-  robot_action_dim: 14
-  image_size: [224, 224]
-  image_history_mode: latest
-  image_keys:
-    top: observation.images.top_camera
-    left_wrist: observation.images.left_camera
-    right_wrist: observation.images.right_camera
-  state_key: observation.state
-  action_key: action
+  image_size: [480, 640]
+  image_resize_mode: resize
+  image_norm: imagenet
   backbone: resnet18
-  hidden_dim: 256
-  dim_feedforward: 1024
-  enc_layers: 2
-  dec_layers: 2
+  pretrained_backbone: imagenet
+  replace_final_stride_with_dilation: false
+  lr_backbone: 1.0e-5
+  use_vae: true
+  latent_dim: 32
+  kl_weight: 10.0
+  hidden_dim: 512
+  dim_feedforward: 3200
+  feedforward_activation: relu
+  enc_layers: 4
+  dec_layers: 7
+  vae_enc_layers: 4
   nheads: 8
   dropout: 0.1
-  kl_weight: 10.0
-  temporal_agg: false
+  pre_norm: false
 
-normalization:
-  type: standard
-  fit_if_missing: true
-  force_refit: false
-  stats_path: null
+data:
+  format: lerobot
+  format_version: auto
+  revision: null
+  path: ${env:VLA_DATASET_PATH,/path/to/lerobot_dataset}
+  batch_size: 8
+  num_workers: 4
+  fps: null
+  tolerance_s: 1.0e-4
+  normalization: zscore
+  field_mapping:
+    images:
+      base: observation.images.top_camera
+      left_wrist: observation.images.left_camera
+      right_wrist: observation.images.right_camera
+    state: observation.state
+    action: action
+  transforms:
+    action:
+      type: absolute
+
+runtime:
+  launcher: auto
+  device: auto
+  precision: fp32
+  autocast: auto
+  fsdp:
+    enabled: false
 
 optim:
   name: adamw
-  lr: 1.0e-5
-  weight_decay: 0.0001
+  lr: 1.0e-4
   betas: [0.9, 0.999]
-  no_decay: true
-  freeze_regex: []
-  lr_mult:
-    "^model\\.backbones": 1.0
+  eps: 1.0e-8
+  weight_decay: 1.0e-4
 
 scheduler:
   name: warmup_cosine
-  warmup_steps: 1000
+  warmup_steps: 500
   total_steps: 50000
   min_lr_ratio: 0.1
 
 train:
   max_steps: 50000
-  grad_accum_steps: 1
   gradient_checkpointing: false
-  grad_clip_norm: 0.1
-  log_every: 10
-  save_every: 1000
-  keep_last_checkpoints: 3
-  progress_bar: true
+  grad_accum_steps: 1
+  grad_clip_norm: 10.0
+  log_every: 20
+  save_every: 5000
+  resume_from: null
+  resume_limit: 2
 
-checkpoint: null
-
-logging:
-  console: true
-  file: true
-
-tensorboard:
-  enabled: true
-  log_dir: null
-  flush_secs: 30
-
-wandb:
-  enabled: false
-  mode: offline
-  project: dobot_nexus_act
-  entity: null
-
-infer:
-  fake_obs: false
+tracking:
+  tensorboard: {enabled: true, flush_secs: 10, max_queue: 10}
+  wandb: {enabled: false}

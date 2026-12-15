@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -27,17 +26,14 @@ def resolve(raw: str) -> dict:
         raise InputError("INVALID_PARAMS_JSON", str(exc)) from exc
     if not isinstance(params, dict):
         raise InputError("INVALID_PARAMS_JSON", "Expected a JSON object")
-    allowed = {"dataset_name", "batch_size", "num_workers", "max_steps", "save_every", "grad_accum_steps", "lr", "gpu_ids", "resume_from", "dry_run"}
+    allowed = {"dataset_path", "batch_size", "num_workers", "max_steps", "save_every", "grad_accum_steps", "lr", "gpu_ids", "resume_from", "dry_run"}
     unknown = params.keys() - allowed
     if unknown:
         raise InputError("PARAM_NOT_OVERRIDABLE", ", ".join(sorted(unknown)))
-    name = params.get("dataset_name")
-    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,254}", name):
-        raise InputError("INVALID_PARAMETER", "dataset_name must be a single dataset name")
-    root = Path(os.environ.get("NEXUS_DATASET_ROOT", "/datasets")).resolve()
-    dataset = (root / name).resolve()
-    if not dataset.is_relative_to(root):
-        raise InputError("INVALID_PATH", "Dataset is outside NEXUS_DATASET_ROOT")
+    path = params.get("dataset_path")
+    if not isinstance(path, str) or not path or "\x00" in path or not Path(path).is_absolute():
+        raise InputError("INVALID_PARAMETER", "dataset_path must be an absolute container path")
+    dataset = Path(path).resolve()
     if not (dataset / "meta" / "info.json").is_file():
         raise InputError("DATASET_NOT_FOUND", str(dataset))
     params["source_dataset_path"] = str(dataset)

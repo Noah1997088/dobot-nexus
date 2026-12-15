@@ -1,0 +1,113 @@
+# ACT BC recipe for the dual-arm red-box LeRobot v3 dataset.
+#
+# It deliberately lives in the new dobot-nexus repository. Until ACT is
+# migrated into this repository, execute it with the current ACT entrypoint:
+# /root/noah/dodotnexus/scripts/train.py.
+entrypoints:
+  train: policies.act.train:train
+  infer: policies.act.infer:infer
+
+exp:
+  name: act_red_box_fixed_rate_v3
+  output_dir: runs
+  seed: 123
+  auto_suffix: false
+
+runtime:
+  launcher: accelerate
+  strategy: single
+  precision: fp32
+
+data:
+  format: lerobot_v3
+  dataset_root: /root/noah/lerobot_root/red-box-fixed-rate-v3
+  batch_size: 8
+  num_workers: 4
+  persistent_workers: true
+  prefetch_factor: 2
+  pin_memory: true
+  shuffle: true
+  pad_mode: edge
+  drop_last: true
+  preload_images: false
+  delta_timestamps:
+    observation.images.top_camera: [0.0]
+    observation.images.right_camera: [0.0]
+    observation.images.left_camera: [0.0]
+    observation.state: [0.0]
+    action: auto
+
+act:
+  action_horizon: 100
+  n_action_steps: 100
+  robot_state_dim: 14
+  robot_action_dim: 14
+  image_size: [224, 224]
+  image_history_mode: latest
+  image_keys:
+    top: observation.images.top_camera
+    left_wrist: observation.images.left_camera
+    right_wrist: observation.images.right_camera
+  state_key: observation.state
+  action_key: action
+  backbone: resnet18
+  hidden_dim: 256
+  dim_feedforward: 1024
+  enc_layers: 2
+  dec_layers: 2
+  nheads: 8
+  dropout: 0.1
+  kl_weight: 10.0
+  temporal_agg: false
+
+normalization:
+  type: standard
+  fit_if_missing: true
+  force_refit: false
+  stats_path: null
+
+optim:
+  name: adamw
+  lr: 1.0e-5
+  weight_decay: 0.0001
+  betas: [0.9, 0.999]
+  no_decay: true
+  freeze_regex: []
+  lr_mult:
+    "^model\\.backbones": 1.0
+
+scheduler:
+  name: warmup_cosine
+  warmup_steps: 1000
+  total_steps: 50000
+  min_lr_ratio: 0.1
+
+train:
+  max_steps: 50000
+  grad_accum_steps: 1
+  gradient_checkpointing: false
+  grad_clip_norm: 0.1
+  log_every: 10
+  save_every: 1000
+  keep_last_checkpoints: 3
+  progress_bar: true
+
+checkpoint: null
+
+logging:
+  console: true
+  file: true
+
+tensorboard:
+  enabled: true
+  log_dir: null
+  flush_secs: 30
+
+wandb:
+  enabled: false
+  mode: offline
+  project: dobot_nexus_act
+  entity: null
+
+infer:
+  fake_obs: false

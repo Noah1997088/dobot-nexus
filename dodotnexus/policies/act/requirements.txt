@@ -1,0 +1,3 @@
+# ACT is intentionally light: the core framework already installs torch/torchvision.
+einops
+scipy

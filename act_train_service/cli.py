@@ -36,11 +36,11 @@ def _emit_factory(identity: str | None):
 
 
 def _roots() -> tuple[Path, Path]:
-    train_root = Path(os.environ.get("ACT_TRAIN_ROOT", "/opt/dodotnexus")).resolve()
-    config_root = Path(os.environ.get("ACT_SERVICE_ROOT", "/opt/dobot-nexus")).resolve()
+    service_root = Path(os.environ.get("ACT_SERVICE_ROOT", "/opt/dobot-nexus")).resolve()
+    train_root = service_root / "dodotnexus"
     if not (train_root / "scripts" / "train.py").is_file():
         raise InputError("TRAIN_CODE_NOT_FOUND", str(train_root))
-    template = config_root / "examples" / "configs" / "train" / "act.yaml"
+    template = service_root / "docker" / "act" / "act-legacy.yaml"
     if not template.is_file():
         raise InputError("CONFIG_TEMPLATE_NOT_FOUND", str(template))
     return train_root, template

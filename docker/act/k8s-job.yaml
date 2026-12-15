@@ -15,12 +15,10 @@ spec:
             - --preset
             - act-bc
             - --params-json
-            - '{"dataset_name":"red-box-fixed-rate-v3","max_steps":50000,"batch_size":8,"num_workers":4,"gpu_ids":[0]}'
+            - '{"dataset_path":"/datasets/red-box-fixed-rate-v3","max_steps":50000,"batch_size":8,"num_workers":4,"gpu_ids":[0]}'
           env:
             - name: NEXUS_JOB_ID
               value: replace-with-business-job-id
-            - name: NEXUS_DATASET_ROOT
-              value: /datasets
             - name: NEXUS_OUTPUT_ROOT
               value: /outputs
             - name: NEXUS_OSS_DISABLE_UPLOAD
@@ -28,3 +26,28 @@ spec:
           resources:
             limits:
               nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: runtime-package
+              mountPath: /runtime
+              readOnly: true
+            - name: runtime-cache
+              mountPath: /runtime-cache
+            - name: datasets
+              mountPath: /datasets
+              readOnly: true
+            - name: outputs
+              mountPath: /outputs
+      # Replace these PVC names with volumes provisioned by the platform.
+      volumes:
+        - name: runtime-package
+          persistentVolumeClaim:
+            claimName: act-runtime-package
+        - name: runtime-cache
+          persistentVolumeClaim:
+            claimName: act-runtime-cache
+        - name: datasets
+          persistentVolumeClaim:
+            claimName: act-datasets
+        - name: outputs
+          persistentVolumeClaim:
+            claimName: act-outputs
