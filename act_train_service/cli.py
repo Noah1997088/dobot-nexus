@@ -131,7 +131,13 @@ def main(argv=None) -> int:
             work = Path(tempfile.mkdtemp(prefix="dry-run-", dir=output_root))
         else:
             work = output_root / ("job-" + quote(identity, safe=""))
-            work.mkdir()
+            try:
+                work.mkdir()
+            except FileExistsError as exc:
+                raise InputError(
+                    "DUPLICATE_JOB_ID",
+                    f"NEXUS_JOB_ID {identity!r} already has an output directory; use a new job ID",
+                ) from exc
         (work / "config").mkdir()
         config_path = work / "config" / "act_bc.yaml"
         _write_config(template, config_path, params, work)

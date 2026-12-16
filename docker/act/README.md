@@ -77,6 +77,6 @@ docker run --rm --gpus '"device=0"' \
 
 `--params-json` 支持 `dataset_path`、`batch_size`、`num_workers`、`max_steps`、`save_every`、`grad_accum_steps`、`lr`、`resume_from` 和 `dry_run`。`dataset_path` 必须是容器内可访问的数据集路径；`resume_from` 也必须指向容器内可访问的 checkpoint。首版仅支持单卡。
 
-任务输出写入 `<NEXUS_OUTPUT_ROOT>/job-<url-encoded-job-id>/`，包含实际配置 `config/act_bc.yaml`、训练日志 `train.log` 和 checkpoint `artifacts/run/checkpoints/step_*/model.pt`。成功时 stdout JSONL 中会出现 `job_done` 且 `status` 为 `success`。
+每次正式任务使用唯一的 `NEXUS_JOB_ID`；如果对应输出目录已存在，任务会报 `DUPLICATE_JOB_ID` 并停止，不会覆盖已有结果。任务输出写入 `<NEXUS_OUTPUT_ROOT>/job-<url-encoded-job-id>/`，包含实际配置 `config/act_bc.yaml`、训练日志 `train.log` 和 checkpoint `artifacts/run/checkpoints/step_*/model.pt`。成功时 stdout JSONL 中会出现 `job_done` 且 `status` 为 `success`。
 
 若需上传到 OSS，去掉 `NEXUS_OSS_DISABLE_UPLOAD=1`，并注入 `NEXUS_OSS_ENDPOINT`、`NEXUS_OSS_BUCKET` 和对应的 AWS/MinIO 凭据。当前训练从零开始，不需要基础模型权重。
